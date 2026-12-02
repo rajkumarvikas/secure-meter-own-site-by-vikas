@@ -84,6 +84,17 @@ window.TOOLS = [
     worksWith: "Employee list (CSV, optional)",
     button: "Open Meter Data Hub"
   },
+    {
+    id: "NDM Meter Search",
+    name: "NDM Meter Search",
+    short: "Search",
+    icon: "search",
+    color: "#2f6fb0",
+    path: "tools/NDM_Meter_Search/index.html",
+    description: "Look up any number of meter serial numbers at once.",
+    worksWith: "Excel or CSV register",
+    button: "Open Search"
+  },
    {
     id: "Checklist",
     name: "Checklist",

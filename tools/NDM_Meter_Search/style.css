@@ -1,0 +1,16 @@
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#5d6773;--bd:#d9dde3;--ac:#1f5fbf;--ac2:#e8f0fc;--ok:#1a7f4b;--er:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14171b;--card:#1c2026;--tx:#e8eaed;--mu:#9aa4b0;--bd:#333a43;--ac:#6ea2f5;--ac2:#1f2d45;--ok:#5fcf91;--er:#f2918a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#14171b;--card:#1c2026;--tx:#e8eaed;--mu:#9aa4b0;--bd:#333a43;--ac:#6ea2f5;--ac2:#1f2d45;--ok:#5fcf91;--er:#f2918a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:16px}h1{font-size:20px;margin:0 0 2px}.sub{color:var(--mu);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}
+h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+textarea,input,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;width:100%}
+textarea{min-height:64px;resize:vertical}button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:7px 12px;cursor:pointer}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{font-size:12px;color:var(--mu);display:block;margin-bottom:3px}.msg{font-size:13px;color:var(--mu)}.msg.er{color:var(--er)}.msg.ok{color:var(--ok)}
+.tw{overflow-x:auto;max-height:420px;overflow-y:auto;border:1px solid var(--bd);border-radius:8px}table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}th{position:sticky;top:0;background:var(--ac2);z-index:1}
+td input{padding:3px 6px;width:80px}.tag{background:var(--ac2);color:var(--ac);border-radius:99px;padding:1px 9px;font-size:12px}

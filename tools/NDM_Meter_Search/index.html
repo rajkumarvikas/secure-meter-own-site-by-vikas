@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Meter Search & NDM Export</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css"></head><body><main>
+<h1>Meter Search &amp; NDM Export</h1><p class="sub">Search the RMR register, pick meters, export an Excel in the <b>meters.xlsx</b> format.</p>
+<section class="card"><h2>1. Upload RMR tracking file <span class="tag" id="cnt">not loaded</span></h2>
+<input id="fi" type="file" accept=".xlsb,.xlsx,.xlsm">
+<div class="row" id="shw" style="display:none"><div style="flex:1;min-width:220px"><label>Sheet with meter list</label><select id="sh"></select></div><button class="p" id="ld">Load</button></div>
+<p class="msg" id="um">Choose MSEDCL_AgDT_RMR_Tracking….xlsb (or .xlsx). The file stays in your browser. Large files can take a minute.</p></section>
+<section class="card"><h2>2. Search</h2>
+<textarea id="q" disabled placeholder="Meter serials (X2273284, X2273343 …, one per line or comma separated) — or text: DT name, DT code, substation, feeder, subdivision"></textarea>
+<div class="row"><button class="p" id="go" disabled>Search</button><button id="clr">Clear</button><span class="msg" id="sm">Load the tracking file first</span></div></section>
+<section class="card"><h2>Results <span><button id="addall" disabled>Add all shown</button></span></h2>
+<div class="tw"><table><thead><tr><th></th><th>Serial</th><th>DT code</th><th>DT name</th><th>Substation</th><th>Feeder</th><th>Subdivision</th><th>Circle</th><th>Division</th></tr></thead><tbody id="rb"></tbody></table></div></section>
+<section class="card"><h2>3. Export list <span><button id="rm">Remove all</button></span></h2>
+<div class="grid"><div><label>Make code (in meter_no)</label><input id="mk" value="055"></div><div><label>material_code</label><input id="mc" value="000000077001011214"></div><div><label>meter_type</label><input id="mt" value="MAIN METER"></div>
+<div><label>Installation date (fallback if file has none)</label><input id="di" type="date"></div><div><label>Testing / Received date (auto: 1 month earlier)</label><input id="dt" type="date" disabled></div></div>
+<p class="msg">The installation date is used for install_date, Installation Date and Initial Reading Date. Testing Date and Received Date are always one month before it. dtcbu is filled from the subdivision where known; otherwise type it in the list.</p>
+<div class="tw"><table><thead><tr><th>Serial</th><th>meter_no</th><th>dtc_code</th><th>dtc_name</th><th>Subdivision</th><th>Install date</th><th>dtcbu</th><th></th></tr></thead><tbody id="sb"></tbody></table></div>
+<div class="row"><button class="p" id="ex" disabled>Export Excel</button><span class="msg" id="em"></span></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="app.js"></script></body></html>
