@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGDT Meter Workbook Builder</title>
+<meta name="claude:search" content="A browser tool for smart-meter field teams. Drop the FFS breakdown, removal and repaired-meter installation CSV exports and it builds one Excel workbook with Breakdown, Removal and Reinstallation sheets in the tracker format. An existing workbook can be uploaded so new rows are appended without duplicates. Plain utility look with tabs and a preview table. Region register CSVs (Nagpur, Pune) become their own sheets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>AGDT Meter Workbook Builder</h1>
+  <p class="sub">Build the Breakdown sheet, plus one sheet per region register (NAGPUR, PUNE), from whatever you have. Every upload below is optional: use the meter database, the FFS CSV exports, an earlier tracker workbook, or any mix of them.</p>
+
+  <div class="grid3">
+    <section class="panel" aria-labelledby="h-db">
+      <h2 id="h-db">A. Meter database (optional)</h2>
+      <p>The AGDT Meter Search workbook (.xlsb). It fills installation date, DT code and rating for meters in your CSVs, only for the meters that are in your uploaded breakdown file. It never adds meters on its own.</p>
+      <div class="need"><b>Upload this file:</b> <code>AGDT_Meter_Search.xlsb</code><br>Extension: <code>.xlsb</code> (also <code>.xlsx .xlsm .xls</code>). One file only. It needs a sheet named like "Internal RMR Tracking_MDAS" or "Database".</div>
+      <label class="drop" id="drop0" tabindex="0" for="f0">
+        <b>Drop workbook here or click to choose</b><small>Upload: AGDT_Meter_Search.xlsb (about 20 MB, takes a few seconds)</small>
+        <input id="f0" type="file" accept=".xlsb,.xlsx,.xlsm,.xls">
+      </label>
+      <ul class="files" id="list0"></ul>
+    </section>
+    <section class="panel" aria-labelledby="h-in">
+      <h2 id="h-in">B. FFS export files (optional)</h2>
+      <p>CSV files straight from FFS: breakdown, removal (repair) and repaired-meter installation. Drop any or all. Each file is recognised by its columns and Job Type.</p>
+      <div class="need"><b>Upload these files (all three together is fine):</b>
+        <ul>
+          <li><code>breakdown.csv</code>: Breakdown export. Goes to the Breakdown sheet.</li>
+          <li><code>repair.csv</code>: Removal (repair) export. Goes to the NAGPUR / PUNE sheets.</li>
+          <li><code>installation.csv</code>: Repaired-meter installation export. Goes to the NAGPUR / PUNE sheets.</li>
+        </ul>
+        Extension: <code>.csv</code> (also <code>.xlsx .xls .xlsb</code>). File names can differ, because each file is recognised by its columns.</div>
+      <label class="drop" id="drop1" tabindex="0" for="f1">
+        <b>Drop CSV files here or click to choose</b><small>Upload: breakdown.csv, repair.csv, installation.csv</small>
+        <input id="f1" type="file" accept=".csv,.xlsx,.xls,.xlsb" multiple>
+      </label>
+      <ul class="files" id="list1"></ul>
+    </section>
+    <section class="panel" aria-labelledby="h-ex">
+      <h2 id="h-ex">C. Existing tracker or region registers (optional)</h2>
+      <p>A workbook you exported earlier (Breakdown sheet), and/or region register CSVs such as CLD_Burnt_Meter_Details (one file per region, for example NAGPUR and PUNE). Each register becomes its own sheet named after its region. Its rows stay as they are, and breakdown, removal and installation data from the FFS files is added meter by meter.</p>
+      <div class="need"><b>Upload these files:</b>
+        <ul>
+          <li>Earlier tracker, e.g. <code>AGDT_Meter_Tracker_updated_20261208.xlsx</code>. Extension <code>.xlsx</code>. Its sheet must be named <code>Breakdown</code>. New breakdown rows are appended below it.</li>
+          <li>Region register, e.g. <code>CLD_Burnt_Meter_Details.csv</code> for NAGPUR and another for PUNE. Extension <code>.csv</code> only, one file per region.</li>
+        </ul>
+        A <code>.csv</code> here is always read as a region register. Save the tracker as <code>.xlsx</code>, not CSV.</div>
+      <label class="drop" id="drop2" tabindex="0" for="f2">
+        <b>Drop workbook here or click to choose</b><small>Upload: tracker .xlsx and/or region register .csv</small>
+        <input id="f2" type="file" accept=".xlsx,.xlsm,.xlsb,.xls,.csv" multiple>
+      </label>
+      <ul class="files" id="list2"></ul>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top:16px" aria-labelledby="h-op">
+    <h2 id="h-op">Vendor names for new rows</h2>
+    <p>The FFS exports do not name the vendor. Whatever you type here is filled into the vendor columns of the new rows.</p>
+    <div class="opts">
+      <label for="remBy">Removed by vendor<input id="remBy" type="text" placeholder="e.g. SML Team"></label>
+      <label for="replBy">Replaced by vendor<input id="replBy" type="text" placeholder="e.g. Bharadwaj Electrical"></label>
+    </div>
+  </section>
+
+  <div id="msg" role="status" aria-live="polite"></div>
+
+  <div class="tiles" role="tablist" aria-label="Sheets" id="tiles"></div>
+
+  <div class="bar">
+    <input id="q" class="grow" type="search" placeholder="Search this sheet (meter, DT, circle, remark)" aria-label="Search rows">
+    <button class="btn ghost" id="copy" type="button">Copy sheet as TSV</button>
+    <button class="btn" id="export" type="button" disabled>Download workbook (.xlsx)</button>
+  </div>
+  <div class="tablebox" id="tbox"><table id="tbl"></table></div>
+  <div class="foot"><span id="count"></span><span>Green stripe: new row. Blue stripe: existing row completed with new data.</span></div>
+
+  <section class="panel" style="margin-top:16px" aria-labelledby="h-sum">
+    <h2 id="h-sum">Summary: before and after</h2>
+    <p>For each sheet: how many rows were already there, how many new rows were added, how many existing rows were updated, and which file each change came from. This summary is shown on this page only. It is not written to the downloaded Excel file.</p>
+    <div class="tablebox"><table id="sum"></table></div>
+  </section>
+
+  <section class="panel" style="margin-top:16px" aria-labelledby="h-chg">
+    <h2 id="h-chg">Change details</h2>
+    <p>What changed compared with the existing sheet after adding the new breakdown, repair and installation files. This list is shown on this page only. It is not written to the downloaded Excel file.</p>
+    <p id="rmkStat"></p>
+    <div class="bar">
+      <select id="chgSheet" aria-label="Filter by sheet"></select>
+      <select id="chgType" aria-label="Filter by change type"><option value="">All changes</option><option value="new">New rows</option><option value="upd">Updated rows</option><option value="dup">Skipped duplicates</option></select>
+    </div>
+    <div class="tablebox"><table id="chg"></table></div>
+    <div class="foot"><span id="chgCount"></span></div>
+  </section>
+
+  <details>
+    <summary>How each column is filled</summary>
+    <table class="map">
+      <thead><tr><th>Tracker column</th><th>Breakdown sheet (breakdown.csv)</th><th>Removal part (repair.csv)</th><th>Reinstallation part (installation.csv)</th></tr></thead>
+      <tbody>
+        <tr><td>Meter Sr. No</td><td>Meter Serial no.</td><td>Old meter serial no</td><td>Old meter serial no</td></tr>
+        <tr><td>Region, Circle, Division, Sub Division</td><td colspan="3">Split from GAA Name (MSED / region / zone / circle / division / sub division)</td></tr>
+        <tr><td>FDR NAME</td><td>Feeder Name</td><td>Feeder Name</td><td>Feeder Name</td></tr>
+        <tr><td>DT NAME</td><td>DT name</td><td>Name</td><td>Name</td></tr>
+        <tr><td>DT CODE</td><td>DT sticker id</td><td>DT code</td><td>DT code</td></tr>
+        <tr><td>DT Rating KVA</td><td>blank</td><td>kVA rating</td><td>kVA rating</td></tr>
+        <tr><td>GPS latitude, longitude</td><td>Latitude, Longitude</td><td>cLat, cLong</td><td>cLat, cLong</td></tr>
+        <tr><td>Remove Status</td><td>"Removal Required" when the final remark says meter or modem faulty</td><td>Removed (Cancelled if a cancel reason exists)</td><td>blank</td></tr>
+        <tr><td>Repaired Meter Received</td><td>blank</td><td>blank</td><td>Yes</td></tr>
+        <tr><td>Replacement Meter</td><td>blank</td><td>blank</td><td>New meter serial no, only when it differs from the removed meter</td></tr>
+        <tr><td>Removed By Vendor / Replaced By Vendor</td><td colspan="3">Typed in the vendor fields above</td></tr>
+        <tr><td>Supervisor Name</td><td>Field User Name (removal column)</td><td>Task done by (removal column)</td><td>Task done by (replacement column)</td></tr>
+        <tr><td>Removal Date / Replacement Date</td><td>blank</td><td>Installation Date field (task date)</td><td>Installation Date field (task date), in the replacement column</td></tr>
+        <tr><td>Remarks</td><td>Visit date, final remark for non-AMR, field remark</td><td>Job Type</td><td>Repaired Meter Installed at Site</td></tr>
+        <tr><td>Remark categories</td><td colspan="3">The breakdown file's "Final remarks for non-AMR" and "remark" text is matched against your remark table (Active, DO open, Meter faulty/burnt, X'mar faulty, Burnt meter removed, Cable related issue, Meter Not at site, meter missing, mismatch case revisit required). The first matching rule gives Main Remark, Sub Remark 1 and Sub Remark 2. Remark Meter serial number is the meter number written in the remark that differs from the Meter Serial no. (the first one if none differs).</td></tr>
+        <tr><td>Meter database (A)</td><td colspan="3">When a meter is found in the database, blank DT Rating, Date of Installation, DT CODE and location columns are filled from it. Breakdown DT CODE comes from the database when available. For the Breakdown sheet the database is searched with the Meter Serial no. first, then with any meter number written in the remarks. Only meters in your breakdown file are used; the database never adds rows.</td></tr>
+        <tr><td>SR No.-1, SR Date, Dispatch, Docket, Date of Installation</td><td colspan="3">Not in the FFS exports, so left blank for you to fill. Existing values in an uploaded workbook are kept.</td></tr>
+      </tbody>
+    </table>
+    <p class="note">One row per meter on the Removal and Reinstallation sheet: the removal fills the removal columns, and the later reinstallation of the same meter fills the replacement columns on that same row, even if the removal came from an earlier upload. A reinstallation with no earlier removal gets its own row. A row already present in the uploaded workbook (same meter, dates and remarks) is skipped, so re-uploading the same export does not create duplicates. New Sr. No. values continue after the highest number in the existing sheet.</p>
+    <p class="note"><b>Region sheets (NAGPUR, PUNE, ...):</b> each FFS record goes to the register that already holds its meter, otherwise to the register with the same region. A removal fills the meter's pending row (or starts a new row for a new repair cycle), a reinstallation fills the replacement columns of its removed row, and breakdown records do not touch region sheets: every breakdown meter is appended to the end of the Breakdown sheet only. Register dates written as 8/10/2026 are read as month/day/year and shown as dd-mm-yyyy. #N/A, ####### and 00-01-1900 are cleared. Nagpur's Final Remark goes into Remarks, and Installation Phase, Partail/Completed and other columns outside the tracker format are not carried over.</p>
+  </details>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
