@@ -14,7 +14,7 @@ async function loadM(f){msg('sm','Reading file...');await tk();const a=parse((aw
  D=dc.map(i=>h[i]);M=a.slice(1).filter(r=>r[ix.Region]&&r[ix['Type of data']]).map(r=>({rg:r[ix.Region],ci:r[ix.Circle],sb:r[ix.Substation],mt:r[ix['Meter serial no']],ty:r[ix['Type of data']],ms:r[ix['Meter status']]||'',gs:r[ix['Gateway status']]||'',lc:r[ix['Meter last connect time']]||'',v:Int16Array.from(dc,i=>+r[i]||0)}));
  let kd=-1;for(const r of M)for(let i=r.v.length-1;i>kd;i--)if(r.v[i]>0){kd=i;break}
  if(kd>=0&&kd<D.length-1){D=D.slice(0,kd+1);M.forEach(r=>r.v=r.v.slice(0,kd+1))}
- const sn=new Set();MU=M.filter(r=>!sn.has(r.mt)&&sn.add(r.mt));const ty=[...new Set(M.map(r=>r.ty))].sort();setO($('#fT'),ty);if(ty.includes('Loadsurvey (Sip data)'))$('#fT').value='Loadsurvey (Sip data)';
+ const sn=new Set();MU=M.filter(r=>!sn.has(r.mt)&&sn.add(r.mt));const ty=[...new Set(M.map(r=>r.ty))].sort();setO($('#fT'),[ALL,...ty]);$('#fT').value=ALL;
  setO($('#fF'),D);setO($('#fE'),D);$('#fF').value=D[0];$('#fE').value=D[defTo()];
  msg('sm',`${f.name}: ${M.length.toLocaleString('en-IN')} rows, ${new Set(M.map(r=>r.mt)).size.toLocaleString('en-IN')} meters, ${D.length} dates.`);await attachPrev();calc();link();ready();return true}
 /* ---------- previous month file: used ONLY for Non AMR ageing ---------- */
@@ -34,13 +34,18 @@ async function attachPrev(){PD=[];M.forEach(r=>r.pv=null);if(!PRV||!M.length){if
   const k0=row[ix['Meter serial no']]+'|'+row[ix['Type of data']],n=(seen.get(k0)||0)+1;seen.set(k0,n);
   const r=idx.get(k0+'|'+n);if(!r)continue;r.pv=Int16Array.from(cols,i=>+row[i]||0);hit++}
  msg('sm2',`${PRV.name}: used for ageing only (${PD[0]} to ${PD[PD.length-1]}, ${PD.length} dates). ${hit.toLocaleString('en-IN')} rows matched with current month meters.`)}
-const pick=async(w,f)=>{if(w){const o=PRV;PRV=f;if(!CUR||!M.length){msg('sm2',f.name+': saved. Now upload the current month file.');return}await attachPrev();if(!PRV&&o)PRV=null;render()}else{const o=CUR;CUR=f;if(!(await loadM(f)))CUR=o}};
+const pick=async(w,f)=>{if(w){const o=PRV;PRV=f;if(!CUR||!M.length){msg('sm2',f.name+': saved. Now upload the current month file.');return}await attachPrev();if(!PRV&&o)PRV=null;calc();render()}else{const o=CUR;CUR=f;if(!(await loadM(f)))CUR=o}};
 [['#dm',fs=>pick(0,fs[0])],['#dm2',fs=>pick(1,fs[0])],['#dw',fs=>loadW(fs)]].forEach(([s,fn0])=>{const z=$(s),i=z.querySelector('input'),fn=fs=>Promise.resolve().then(()=>fn0(fs)).catch(err=>msg({'#dm':'sm','#dm2':'sm2','#dw':'sw'}[s],'Could not read the file: '+err.message,1));i.onchange=e=>{if(e.target.files.length)fn([...e.target.files]);e.target.value=''};
  z.tabIndex=0;z.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();i.click()}};z.ondragover=e=>{e.preventDefault();z.classList.add('on')};z.ondragleave=()=>z.classList.remove('on');z.ondrop=e=>{e.preventDefault();z.classList.remove('on');e.dataTransfer.files.length&&fn([...e.dataTransfer.files])}});
 /* ---------- filters and AMR calc ---------- */
-function defTo(){const rows=M.filter(r=>r.ty===$('#fT').value),md=D.map((_,i)=>{const a=rows.map(r=>r.v[i]).sort((x,y)=>x-y);return a[a.length>>1]||0}),mx=Math.max(...md);let k=0;D.forEach((_,i)=>{if(mx>0?md[i]>=mx*.9:rows.some(r=>r.v[i]>0))k=i});return k}
+const ALL='All types (any data)';
+/* rows for the selected type; for ALL, one row per meter with every type added day by day */
+function typeRows(ty){if(ty!==ALL)return M.filter(r=>r.ty===ty);const m=new Map(),add=(a,b)=>b.forEach((x,i)=>{if(x>0)a[i]+=x});
+ for(const r of M){let o=m.get(r.mt);if(!o)m.set(r.mt,o={...r,ty:ALL,v:new Int16Array(r.v.length),pv:null});add(o.v,r.v);if(r.pv){o.pv=o.pv||new Int16Array(r.pv.length);add(o.pv,r.pv)}}
+ return[...m.values()]}
+function defTo(){const rows=typeRows($('#fT').value),md=D.map((_,i)=>{const a=rows.map(r=>r.v[i]).sort((x,y)=>x-y);return a[a.length>>1]||0}),mx=Math.max(...md);let k=0;D.forEach((_,i)=>{if(mx>0?md[i]>=mx*.9:rows.some(r=>r.v[i]>0))k=i});return k}
 const hiI=()=>Math.max(D.indexOf($('#fF').value),D.indexOf($('#fE').value)),loI=()=>Math.min(D.indexOf($('#fF').value),D.indexOf($('#fE').value));
-function calc(){A=new Map();if(!M.length)return;const ty=$('#fT').value,lo=loI(),hi=hiI();for(const r of M){if(r.ty!==ty)continue;let s=0,dd=0;for(let i=lo;i<=hi;i++)if(r.v[i]>0){s+=r.v[i];dd++}A.set(r.mt,{r,s,dd,ok:s>0})}}
+function calc(){A=new Map();if(!M.length)return;const ty=$('#fT').value,lo=loI(),hi=hiI();for(const r of typeRows(ty)){let s=0,dd=0;for(let i=lo;i<=hi;i++)if(r.v[i]>0){s+=r.v[i];dd++}A.set(r.mt,{r,s,dd,ok:s>0})}}
 $('#fT').onchange=()=>{$('#fE').value=D[defTo()];calc();render()};$('#fF').onchange=$('#fE').onchange=()=>{calc();render()};
 /* ---------- helpers ---------- */
 const kp=a=>a.map(([l,v,c])=>`<div class="kp ${c||''}"><b>${nf(v)}</b><span>${l}</span></div>`).join('');
