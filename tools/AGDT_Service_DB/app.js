@@ -131,7 +131,8 @@ function buildAll(raw,opt){
 const keyOf=o=>[o[K.meter],o[K.remdate],o[K.repldate],o[K.remarks]].map(x=>String(x).trim().toLowerCase()).join('|');
 const LBL=i=>i===X.final?'Final Remark':i===K.remsup?'Supervisor Name (removal)':i===K.replsup?'Supervisor Name (replacement)':COLS[i];
 const short=v=>{v=String(v==null?'':v); return v===''?'(blank)':(v.length>70?v.slice(0,67)+'...':v);};
-function diffRow(before,after,hide){hide=hide||[]; const out=[]; for(const i of Array.from({length:COLS.length-1},(_,j)=>j+1).concat([X.final])){ if(hide.includes(i)) continue; if(String(before[i]==null?'':before[i])!==String(after[i]==null?'':after[i])) out.push(LBL(i)+': '+short(before[i])+' \u2192 '+short(after[i])); } return out.join('; ');}
+function changedIdx(before,after,hide){hide=hide||[]; return Array.from({length:COLS.length-1},(_,j)=>j+1).concat([X.final]).filter(i=>!hide.includes(i)&&String(before[i]==null?'':before[i])!==String(after[i]==null?'':after[i]));}
+function diffRow(before,after,hide){return changedIdx(before,after,hide).map(i=>LBL(i)+': '+short(before[i])+' \u2192 '+short(after[i])).join('; ');}
 function merge(existing,fresh){
   const seen=new Set(existing.map(keyOf)); let dup=0; const add=[]; const log=[];
   const src=o=>'Breakdown file';
@@ -150,7 +151,7 @@ const FINAL={removed:'Meter removed',cancelled:'Removal cancelled',pending:'Mete
 const finalForRemoval=o=>/^removed$/i.test(o[K.rstat])?FINAL.removed:(/^cancelled$/i.test(o[K.rstat])?FINAL.cancelled:FINAL.pending);
 function applyRR(rows,flags,recs,hide){
   hide=hide||[];
-  let added=0,updated=0,dup=0; const idx=new Map(); const log=[];
+  let added=0,updated=0,dup=0; const idx=new Map(); const log=[]; const cells={}; /* row index -> columns changed in this run */
   rows.forEach((r,i)=>{const m=up(r[K.meter]); if(!idx.has(m)) idx.set(m,[]); idx.get(m).push(i);});
   let max=0; rows.forEach(o=>{const n=parseInt(o[K.sr],10); if(!isNaN(n)&&n>max) max=n;}); if(!max) max=rows.length;
   const append=o=>{max++; o[K.sr]=max; rows.push(o); flags.push('new'); const m=up(o[K.meter]); if(!idx.has(m)) idx.set(m,[]); idx.get(m).push(rows.length-1); added++;};
@@ -180,9 +181,9 @@ function applyRR(rows,flags,recs,hide){
     fillBlank(r,o);
     const d=diffRow(snap,r,hide);
     if(!d){ dup++; log.push({c:'dup',src,meter:o[K.meter],msg:'Meter is already in the sheet (Sr. No. '+r[K.sr]+') with the same details, so nothing changed.'}); return; }
-    touch(i); updated++; log.push({c:'upd',src,meter:r[K.meter],msg:'Existing Sr. No. '+r[K.sr]+' updated. '+d});
+    touch(i); updated++; cells[i]=Array.from(new Set((cells[i]||[]).concat(changedIdx(snap,r,hide)))); log.push({c:'upd',src,meter:r[K.meter],msg:'Existing Sr. No. '+r[K.sr]+' updated. '+d});
   });
-  return {rows,flags,added,updated,dup,log};
+  return {rows,flags,added,updated,dup,log,cells};
 }
 function rrExisting(master){
   const s=master||{}; const rows=(s.RR||[]).map(r=>r.slice()); const fl=rows.map(()=>'');
@@ -463,7 +464,7 @@ function recompute(){
     const rows=((state.regs[n]||{rows:[]}).rows).map(o=>o.slice()); const fl=rows.map(()=>'');
     const mine=x=>dest(x)===n;
     const rr=applyRR(rows,fl,built.Removal.filter(mine).map(o=>({t:'rem',o:o.slice()})).concat(built.Reinstallation.filter(mine).map(o=>({t:'inst',o:o.slice()}))),n==='NAGPUR'?[K.remsup]:[]);
-    res[n]={rows:rr.rows,flags:rr.flags,existing:rr.rows.length-rr.added,added:rr.added,updated:rr.updated,dup:rr.dup};
+    res[n]={rows:rr.rows,flags:rr.flags,existing:rr.rows.length-rr.added,added:rr.added,updated:rr.updated,dup:rr.dup,cells:rr.cells};
     rr.log.forEach(e=>changes.push(Object.assign({sheet:n},e)));
   });
   state.result=res; state.changes=changes; renderAll();
@@ -536,7 +537,8 @@ function renderTable(){
   const LIMIT=200; const shown=idx.slice(-LIMIT);
   shown.forEach(([o,i])=>{
     const tr=document.createElement('tr'); if(r.flags[i]==='new') tr.className='isnew'; else if(r.flags[i]==='upd') tr.className='isupd';
-    V.idx.forEach(src=>{const c=o[src]; const td=document.createElement('td'); if(src===K.sr||src===K.meter||src===K.dtcode||src===K.kva) td.className='num'; td.textContent=c; td.title=String(c); tr.append(td);});
+    const hl=(r.cells&&r.cells[i])||[];
+    V.idx.forEach(src=>{const c=o[src]; const td=document.createElement('td'); const cl=[]; if(src===K.sr||src===K.meter||src===K.dtcode||src===K.kva) cl.push('num'); if(hl.includes(src)) cl.push('chg'); td.className=cl.join(' '); td.textContent=c; td.title=String(c); tr.append(td);});
     body.append(tr);
   });
   if(!shown.length){
@@ -617,6 +619,14 @@ function toWorkbook(){
     const ws=XLSX.utils.aoa_to_sheet([V.names].concat(state.result[s].rows.map(r=>V.idx.map((i,j)=>DATEIDX.includes(i)?toSerial(r[i]):r[i]))));
     const nrows=state.result[s].rows.length;
     dcols.forEach(c=>{ for(let r=1;r<=nrows;r++){ const cell=ws[XLSX.utils.encode_cell({r,c})]; if(cell&&cell.t==='n') cell.z='dd-mm-yyyy'; } });
+    /* highlight only what changed in this run: new rows green, updated cells yellow. Colours from earlier uploads are not carried over, so they reset to normal. */
+    const fillOf=rgb=>({patternType:'solid',fgColor:{rgb}});
+    const paint=(r,c,rgb)=>{ const a=XLSX.utils.encode_cell({r,c}); const cell=ws[a]||(ws[a]={t:'s',v:''}); cell.s=Object.assign({},cell.s||{},{fill:fillOf(rgb)}); };
+    const res=state.result[s];
+    res.rows.forEach((_,i)=>{
+      if(res.flags[i]==='new') V.idx.forEach((_,c)=>paint(i+1,c,'C6EFCE'));
+      else if(res.flags[i]==='upd'){ const ch=(res.cells&&res.cells[i])||[]; V.idx.forEach((src,c)=>{ if(ch.includes(src)) paint(i+1,c,'FFEB9C'); }); }
+    });
     ws['!cols']=V.idx.map((src,i)=>({wch:src===K.remarks?60:src===X.final?28:(src===K.sub||src===K.fdr||src===K.dt||src===K.circle||src===K.div?26:Math.max(12,Math.min(24,V.names[i].length+2)))}));
     XLSX.utils.book_append_sheet(wb,ws,s);
   });

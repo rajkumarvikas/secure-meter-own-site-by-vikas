@@ -2,18 +2,18 @@
 :root{
   --bg:#f2f5f7; --panel:#ffffff; --ink:#142329; --muted:#566a73; --line:#d5dee3;
   --accent:#0a6b7c; --accent-ink:#ffffff; --accent-soft:#dff0f3;
-  --new:#1f7a4d; --new-soft:#e1f3e9; --warn:#9a5b00; --warn-soft:#fbefd6; --bad:#a3262a;
+  --new:#1f7a4d; --new-soft:#e1f3e9; --upd-soft:#fff1b8; --warn:#9a5b00; --warn-soft:#fbefd6; --bad:#a3262a;
   --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0f181c; --panel:#162329; --ink:#e4eef1; --muted:#9bb0b8; --line:#2b3d45;
   --accent:#4cc3d6; --accent-ink:#06242a; --accent-soft:#17353d;
-  --new:#5fd195; --new-soft:#15332468; --warn:#f0b455; --warn-soft:#3a2d12; --bad:#ff8a8d; color-scheme:dark;}}
+  --new:#5fd195; --new-soft:#15332468; --upd-soft:#4a3d0f; --warn:#f0b455; --warn-soft:#3a2d12; --bad:#ff8a8d; color-scheme:dark;}}
 :root[data-theme="dark"]{
   --bg:#0f181c; --panel:#162329; --ink:#e4eef1; --muted:#9bb0b8; --line:#2b3d45;
   --accent:#4cc3d6; --accent-ink:#06242a; --accent-soft:#17353d;
-  --new:#5fd195; --new-soft:#15332468; --warn:#f0b455; --warn-soft:#3a2d12; --bad:#ff8a8d; color-scheme:dark;}
+  --new:#5fd195; --new-soft:#15332468; --upd-soft:#4a3d0f; --warn:#f0b455; --warn-soft:#3a2d12; --bad:#ff8a8d; color-scheme:dark;}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5}
@@ -73,7 +73,9 @@ table{border-collapse:separate;border-spacing:0;font-size:12.5px;width:max-conte
 th,td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left;max-width:320px;overflow:hidden;text-overflow:ellipsis}
 th{position:sticky;top:0;background:var(--accent-soft);font-weight:600;z-index:1}
 td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+tr.isnew td{background:var(--new-soft)}
 tr.isnew td:first-child{box-shadow:inset 3px 0 0 var(--new)}
+td.chg{background:var(--upd-soft);font-weight:600}
 tr.isupd td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 #chg td.det{white-space:normal;min-width:420px;max-width:none}
 #sum td.det{white-space:normal;min-width:150px;max-width:none}

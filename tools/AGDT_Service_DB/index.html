@@ -78,7 +78,7 @@
     <button class="btn" id="export" type="button" disabled>Download workbook (.xlsx)</button>
   </div>
   <div class="tablebox" id="tbox"><table id="tbl"></table></div>
-  <div class="foot"><span id="count"></span><span>Green stripe: new row. Blue stripe: existing row completed with new data.</span></div>
+  <div class="foot"><span id="count"></span><span>Green row: new row. Yellow cell: value updated in this run. The downloaded Excel uses the same colours. Colours from an earlier upload are cleared, so only the latest changes are highlighted.</span></div>
 
   <section class="panel" style="margin-top:16px" aria-labelledby="h-sum">
     <h2 id="h-sum">Summary: before and after</h2>
@@ -127,7 +127,7 @@
   </details>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" onerror="document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js&quot;><\/script>')"></script>
 <script src="app.js"></script>
 </body>
 </html>
