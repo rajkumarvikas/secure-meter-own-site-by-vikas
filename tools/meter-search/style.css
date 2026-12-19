@@ -353,3 +353,18 @@
   .kv .v.amr{ color:var(--amr-green); font-weight:600; }
   .kv .v.nonamr{ color:var(--nonamr-red); font-weight:600; }
   .kv .v.empty{ color:#9FB6CA; }
+
+  /* ===== Assignment text modal ===== */
+  .modal{
+    position:fixed; inset:0; background:rgba(22,50,79,0.45); z-index:50;
+    align-items:center; justify-content:center; padding:20px;
+  }
+  .modal-box{
+    background:var(--paper); border:1px solid var(--grid-line-strong); border-top:4px solid var(--copper);
+    border-radius:var(--radius); padding:18px 20px; width:100%; max-width:720px; max-height:90vh; overflow:auto;
+  }
+  .modal-box .field-row{ margin-bottom:12px; }
+  textarea.assign-out{
+    width:100%; min-height:140px; resize:vertical; line-height:1.6;
+    font-family:'IBM Plex Mono', monospace; font-size:13px; background:#FBFDFE;
+  }

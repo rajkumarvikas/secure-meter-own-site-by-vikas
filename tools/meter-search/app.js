@@ -130,12 +130,33 @@
           '<div style="display:flex; gap:10px; flex-wrap:wrap;">' +
             '<button class="export js-export" type="button" disabled>Export to Excel</button>' +
             '<button class="ghost js-exportJob" type="button" disabled>Export for job assignment</button>' +
+            '<button class="primary js-assign" type="button" disabled>Assignment text</button>' +
           '</div></div>' +
         '<div class="status-line js-status"></div>' +
         '<div class="js-missing"></div>' +
         '<div class="js-detail"></div>' +
         '<div class="table-wrap js-table"><div class="empty-state">Run a search to see matching rows here.</div></div>' +
-      '</section>';
+      '</section>' +
+
+      '<div class="modal js-modal" style="display:none;"><div class="modal-box">' +
+        '<div class="detail-head"><b>Assignment text — ' + esc(cfg.label) + '</b><button class="ghost js-modalClose" type="button">Close</button></div>' +
+        '<div class="field-row">' +
+          '<div><label class="field-label">Job type</label>' +
+            '<select class="js-jobType"><option value="removal">removal</option><option value="repair">repair</option>' +
+            '<option value="breakdown">breakdown</option><option value="other">other…</option></select></div>' +
+          '<div class="js-otherWrap" style="display:none;"><label class="field-label">Job type (custom)</label>' +
+            '<input type="text" class="js-jobOther" placeholder="e.g. installation"></div>' +
+          '<div><label class="field-label">User ID</label>' +
+            '<input type="text" class="js-userId" placeholder="e.g. 138VikramB" autocomplete="off"></div>' +
+        '</div>' +
+        '<label class="field-label">Result — one line per substation</label>' +
+        '<textarea class="assign-out js-assignOut" readonly></textarea>' +
+        '<div class="hint js-assignHint"></div>' +
+        '<div class="btn-row">' +
+          '<button class="primary js-copy" type="button" disabled>Copy text</button>' +
+          '<button class="ghost js-downloadTxt" type="button" disabled>Download .txt</button>' +
+        '</div>' +
+      '</div></div>';
 
     function $(sel){ return root.querySelector(sel); }
     var dropzone = $('.js-drop'), fileInput = $('.js-file'), meta = $('.js-meta');
@@ -144,7 +165,7 @@
     var meterColSel = $('.js-meterCol'), subColSel = $('.js-subCol');
     var input = $('.js-input'), statusLine = $('.js-status'), missingWrap = $('.js-missing');
     var detailWrap = $('.js-detail'), tableWrap = $('.js-table');
-    var exportBtn = $('.js-export'), exportJobBtn = $('.js-exportJob');
+    var exportBtn = $('.js-export'), exportJobBtn = $('.js-exportJob'), assignBtn = $('.js-assign');
 
     var workbook = null, rows = [], columns = [], lastResults = [];
     var lastFileName = cfg.label, lastMeterCol = '', lastSubCol = '';
@@ -317,7 +338,7 @@
       detailWrap.innerHTML = '';
       tableWrap.innerHTML = '<div class="empty-state">Run a search to see matching rows here.</div>';
       exportBtn.disabled = true;
-      exportJobBtn.disabled = true;
+      exportJobBtn.disabled = true; assignBtn.disabled = true;
     }
 
     function highlight(value, termSet){
@@ -337,7 +358,7 @@
 
       if (!lastResults.length){
         tableWrap.innerHTML = '<div class="empty-state">No rows matched the values you pasted.</div>';
-        exportBtn.disabled = true; exportJobBtn.disabled = true;
+        exportBtn.disabled = true; exportJobBtn.disabled = true; assignBtn.disabled = true;
         return;
       }
 
@@ -359,7 +380,7 @@
       });
       html += '</tbody></table>';
       tableWrap.innerHTML = html;
-      exportBtn.disabled = false; exportJobBtn.disabled = false;
+      exportBtn.disabled = false; exportJobBtn.disabled = false; assignBtn.disabled = false;
       lastMeterCol = meterCol; lastSubCol = subCol;
 
       Array.prototype.forEach.call(tableWrap.querySelectorAll('tbody tr'), function(tr){
@@ -424,6 +445,75 @@
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Job assignment');
       XLSX.writeFile(wb, cfg.label + '_job_assignment_' + stamp() + '.xlsx');
+    });
+
+    // ---------- assignment text: "<job type> <substation> <meters> to <user id>" ----------
+    var modal = $('.js-modal'), jobTypeSel = $('.js-jobType'), jobOther = $('.js-jobOther'), otherWrap = $('.js-otherWrap');
+    var userIdInput = $('.js-userId'), assignOut = $('.js-assignOut'), assignHint = $('.js-assignHint');
+    var copyBtn = $('.js-copy'), dlBtn = $('.js-downloadTxt');
+
+    function buildAssignText(){
+      var type = jobTypeSel.value === 'other' ? jobOther.value.trim() : jobTypeSel.value;
+      var uid = userIdInput.value.trim();
+      var groups = {}, order = [];
+      lastResults.forEach(function(r){
+        var met = lastMeterCol ? String(r[lastMeterCol]).trim() : '';
+        if (!met) return;
+        var sub = lastSubCol ? String(r[lastSubCol]).trim() : '';
+        if (!Object.prototype.hasOwnProperty.call(groups, sub)){ groups[sub] = []; order.push(sub); }
+        if (groups[sub].indexOf(met) === -1) groups[sub].push(met);
+      });
+      if (!uid){
+        assignOut.value = '';
+        assignHint.textContent = 'Enter the user ID to generate the text.';
+        copyBtn.disabled = true; dlBtn.disabled = true;
+        return;
+      }
+      var lines = order.map(function(sub){
+        return [type, sub, groups[sub].join(', ')].filter(function(x){ return x; }).join(' ') + ' to ' + uid;
+      });
+      assignOut.value = lines.join('\n');
+      assignHint.textContent = lines.length + ' line' + (lines.length === 1 ? '' : 's') + ' · ' +
+        lastResults.length + ' meter row' + (lastResults.length === 1 ? '' : 's') +
+        (lastSubCol ? '' : ' · no substation column selected, so all meters are on one line');
+      copyBtn.disabled = !lines.length; dlBtn.disabled = !lines.length;
+    }
+
+    function openAssign(){
+      if (!lastResults.length) return;
+      modal.style.display = 'flex';
+      buildAssignText();
+      userIdInput.focus();
+    }
+    function closeAssign(){ modal.style.display = 'none'; }
+
+    assignBtn.addEventListener('click', openAssign);
+    $('.js-modalClose').addEventListener('click', closeAssign);
+    modal.addEventListener('click', function(e){ if (e.target === modal) closeAssign(); });
+    modal.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeAssign(); });
+    jobTypeSel.addEventListener('change', function(){
+      otherWrap.style.display = jobTypeSel.value === 'other' ? 'block' : 'none';
+      buildAssignText();
+    });
+    jobOther.addEventListener('input', buildAssignText);
+    userIdInput.addEventListener('input', buildAssignText);
+
+    copyBtn.addEventListener('click', function(){
+      var text = assignOut.value;
+      function done(){ var old = copyBtn.textContent; copyBtn.textContent = 'Copied!'; setTimeout(function(){ copyBtn.textContent = old; }, 1500); }
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done, function(){ assignOut.select(); document.execCommand('copy'); done(); });
+      } else {
+        assignOut.select(); document.execCommand('copy'); done();
+      }
+    });
+    dlBtn.addEventListener('click', function(){
+      var blob = new Blob([assignOut.value + '\n'], { type:'text/plain' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = cfg.label + '_assignment_' + stamp() + '.txt';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
     });
 
     return {
